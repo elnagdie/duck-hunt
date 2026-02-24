@@ -1,0 +1,86 @@
+export function drawHUD(ctx, game, W, H) {
+  // Score
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 20px monospace';
+  ctx.fillText(`SCORE  ${String(game.score).padStart(6, '0')}`, 20, 36);
+  ctx.fillText(`HI     ${String(game.highScore).padStart(6, '0')}`, 20, 60);
+
+  // Round
+  ctx.fillText(`ROUND  ${game.round}`, W - 180, 36);
+
+  // Shot bullets
+  const bulletColor = '#ffdd00';
+  for (let i = 0; i < 3; i++) {
+    const filled = i < game.shotsLeft;
+    ctx.fillStyle = filled ? bulletColor : '#555';
+    ctx.beginPath();
+    ctx.ellipse(W / 2 - 30 + i * 30, H - 30, 8, 14, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#888';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  // Ducks hit this round
+  ctx.fillStyle = '#fff';
+  ctx.font = '16px monospace';
+  ctx.fillText(`DUCKS: ${game.ducksHit}/${game.ducksThisRound}`, W / 2 + 60, H - 22);
+}
+
+export function drawBangEffect(ctx, x, y, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#ffdd00';
+  ctx.font = 'bold 28px monospace';
+  ctx.fillText('BANG!', x - 40, y - 20);
+  ctx.restore();
+}
+
+export function drawTitleScreen(ctx, W, H, highScore) {
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ffdd00';
+  ctx.font = 'bold 56px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('DUCK HUNT', W / 2, H / 2 - 60);
+  ctx.fillStyle = '#fff';
+  ctx.font = '24px monospace';
+  ctx.fillText('Click to Start', W / 2, H / 2 + 10);
+  ctx.font = '18px monospace';
+  ctx.fillText(`HIGH SCORE: ${highScore}`, W / 2, H / 2 + 50);
+  ctx.textAlign = 'left';
+}
+
+export function drawRoundStart(ctx, W, H, round) {
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ffdd00';
+  ctx.font = 'bold 40px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText(`ROUND ${round}`, W / 2, H / 2);
+  ctx.textAlign = 'left';
+}
+
+export function drawGameOver(ctx, W, H, score, highScore) {
+  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ff4444';
+  ctx.font = 'bold 52px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('GAME OVER', W / 2, H / 2 - 60);
+  ctx.fillStyle = '#fff';
+  ctx.font = '26px monospace';
+  ctx.fillText(`SCORE: ${score}`, W / 2, H / 2);
+  ctx.fillText(`BEST:  ${highScore}`, W / 2, H / 2 + 40);
+  ctx.font = '20px monospace';
+  ctx.fillText('Click to Play Again', W / 2, H / 2 + 90);
+  ctx.textAlign = 'left';
+}
+
+export function drawMuteButton(ctx, muted, W) {
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.fillRect(W - 50, 10, 40, 30);
+  ctx.fillStyle = muted ? '#888' : '#fff';
+  ctx.font = '18px monospace';
+  ctx.fillText(muted ? '🔇' : '🔊', W - 42, 31);
+}
