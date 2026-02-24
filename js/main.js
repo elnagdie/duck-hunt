@@ -1,5 +1,6 @@
 import { drawBackground } from './renderer.js';
 import { Duck } from './duck.js';
+import { Dog } from './dog.js';
 
 const CANVAS_W = 800;
 const CANVAS_H = 600;
@@ -41,9 +42,12 @@ export const game = {
   ducksNeededToPass: 0,
   stateTimer: 0,
   ducks: [],
+  dog: null,
 };
 
 game.ducks.push(new Duck(CANVAS_W, CANVAS_H, 1));
+game.dog = new Dog(CANVAS_W, CANVAS_H);
+game.dog.showLaugh(); // temporary visual test
 
 let lastTime = 0;
 function gameLoop(timestamp) {
@@ -56,12 +60,14 @@ function gameLoop(timestamp) {
 
 function update(dt) {
   game.ducks.forEach(d => d.update(dt));
+  if (game.dog) game.dog.update(dt);
 }
 
 function draw() {
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
   drawBackground(ctx, CANVAS_W, CANVAS_H);
   game.ducks.forEach(d => d.draw(ctx));
+  if (game.dog) game.dog.draw(ctx);
 }
 
 // Initialize lastTime on first frame to avoid a large dt spike
