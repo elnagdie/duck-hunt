@@ -1,3 +1,5 @@
+import { drawBackground } from './renderer.js';
+
 const CANVAS_W = 800;
 const CANVAS_H = 600;
 
@@ -54,8 +56,7 @@ function update(dt) {
 
 function draw() {
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-  ctx.fillStyle = '#5c94fc';
-  ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+  drawBackground(ctx, CANVAS_W, CANVAS_H);
 }
 
 // Initialize lastTime on first frame to avoid a large dt spike
