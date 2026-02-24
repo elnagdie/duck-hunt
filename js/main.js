@@ -1,4 +1,5 @@
 import { drawBackground } from './renderer.js';
+import { Duck } from './duck.js';
 
 const CANVAS_W = 800;
 const CANVAS_H = 600;
@@ -39,7 +40,10 @@ export const game = {
   ducksMissed: 0,
   ducksNeededToPass: 0,
   stateTimer: 0,
+  ducks: [],
 };
+
+game.ducks.push(new Duck(CANVAS_W, CANVAS_H, 1));
 
 let lastTime = 0;
 function gameLoop(timestamp) {
@@ -51,12 +55,13 @@ function gameLoop(timestamp) {
 }
 
 function update(dt) {
-  // stub — filled in later tasks
+  game.ducks.forEach(d => d.update(dt));
 }
 
 function draw() {
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
   drawBackground(ctx, CANVAS_W, CANVAS_H);
+  game.ducks.forEach(d => d.draw(ctx));
 }
 
 // Initialize lastTime on first frame to avoid a large dt spike
