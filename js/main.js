@@ -58,4 +58,8 @@ function draw() {
   ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 }
 
-requestAnimationFrame(gameLoop);
+// Initialize lastTime on first frame to avoid a large dt spike
+requestAnimationFrame((timestamp) => {
+  lastTime = timestamp;
+  requestAnimationFrame(gameLoop);
+});
