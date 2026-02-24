@@ -2,16 +2,16 @@ import { drawBackground } from './renderer.js';
 import { Duck } from './duck.js';
 import { Dog } from './dog.js';
 import { InputHandler, drawCrosshair } from './input.js';
+import { Audio } from './audio.js';
+import { drawHUD, drawTitleScreen, drawRoundStart, drawGameOver, drawMuteButton, drawBangEffect } from './ui.js';
 
 const CANVAS_W = 800;
 const CANVAS_H = 600;
-
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 canvas.width = CANVAS_W;
 canvas.height = CANVAS_H;
 
-// Scale canvas to fit window while maintaining aspect ratio
 function resize() {
   const scale = Math.min(window.innerWidth / CANVAS_W, window.innerHeight / CANVAS_H);
   canvas.style.width = `${CANVAS_W * scale}px`;
@@ -20,8 +20,7 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// Game state
-export const STATE = {
+const STATE = {
   TITLE: 'TITLE',
   ROUND_START: 'ROUND_START',
   PLAYING: 'PLAYING',
@@ -31,7 +30,7 @@ export const STATE = {
   GAME_OVER: 'GAME_OVER',
 };
 
-export const game = {
+const game = {
   state: STATE.TITLE,
   round: 1,
   score: 0,
@@ -40,16 +39,187 @@ export const game = {
   ducksThisRound: 1,
   ducksHit: 0,
   ducksMissed: 0,
-  ducksNeededToPass: 0,
+  consecutiveMisses: 0,
   stateTimer: 0,
   ducks: [],
   dog: null,
+  bangEffects: [],
 };
 
-game.ducks.push(new Duck(CANVAS_W, CANVAS_H, 1));
 game.dog = new Dog(CANVAS_W, CANVAS_H);
-game.dog.showLaugh(); // temporary visual test
 const input = new InputHandler(canvas);
+
+function getDucksForRound(round) {
+  return round >= 5 ? 2 : 1;
+}
+
+function spawnDucks() {
+  const count = getDucksForRound(game.round);
+  game.ducksThisRound = count;
+  game.ducksHit = 0;
+  game.ducksMissed = 0;
+  game.shotsLeft = 3;
+  game.ducks = [];
+  for (let i = 0; i < count; i++) {
+    game.ducks.push(new Duck(CANVAS_W, CANVAS_H, game.round));
+  }
+}
+
+function setState(newState) {
+  game.state = newState;
+  game.stateTimer = 0;
+}
+
+function startRound() {
+  spawnDucks();
+  setState(STATE.PLAYING);
+}
+
+function update(dt) {
+  game.stateTimer += dt;
+  game.dog.update(dt);
+
+  // Decay bang effects
+  game.bangEffects = game.bangEffects.filter(e => {
+    e.timer -= dt;
+    return e.timer > 0;
+  });
+
+  if (game.state === STATE.TITLE) {
+    const click = input.consumeClick();
+    if (click) {
+      game.round = 1;
+      game.score = 0;
+      game.consecutiveMisses = 0;
+      setState(STATE.ROUND_START);
+      Audio.titleMusic();
+    }
+    return;
+  }
+
+  if (game.state === STATE.ROUND_START) {
+    if (game.stateTimer > 2.0) startRound();
+    return;
+  }
+
+  if (game.state === STATE.PLAYING) {
+    const click = input.consumeClick();
+
+    if (click && game.shotsLeft > 0) {
+      Audio.gunshot();
+      game.shotsLeft--;
+      let hit = false;
+      for (const duck of game.ducks) {
+        if (duck.shoot(click.x, click.y)) {
+          hit = true;
+          game.ducksHit++;
+          game.score += 100 * game.round;
+          game.bangEffects.push({ x: click.x, y: click.y, timer: 0.6 });
+          Audio.duckHit();
+          break;
+        }
+      }
+
+      // Out of shots with ducks still flying — dog laughs
+      if (game.shotsLeft === 0 && game.ducks.every(d => d.state === 'flying')) {
+        game.consecutiveMisses++;
+        game.dog.showLaugh();
+        Audio.dogLaugh();
+        setState(STATE.DOG_LAUGH);
+        return;
+      }
+    }
+
+    // Update ducks
+    for (const duck of game.ducks) {
+      duck.update(dt);
+    }
+
+    // Check if all ducks resolved (fallen off screen or escaped)
+    const allResolved = game.ducks.every(d => d.isOffScreen() || d.escaped);
+    if (allResolved) {
+      if (game.ducksHit > 0) {
+        game.consecutiveMisses = 0;
+        game.dog.showRetrieve();
+        Audio.dogRetrieve();
+        setState(STATE.DOG_RETRIEVE);
+      } else {
+        game.consecutiveMisses++;
+        game.dog.showLaugh();
+        Audio.dogLaugh();
+        setState(STATE.DOG_LAUGH);
+      }
+    }
+    return;
+  }
+
+  if (game.state === STATE.DOG_LAUGH || game.state === STATE.DOG_RETRIEVE) {
+    if (game.dog.state === 'hidden' && game.stateTimer > 0.5) {
+      if (game.consecutiveMisses >= 3) {
+        if (game.score > game.highScore) {
+          game.highScore = game.score;
+          localStorage.setItem('duckHuntHighScore', game.highScore);
+        }
+        Audio.gameOver();
+        setState(STATE.GAME_OVER);
+      } else {
+        game.round++;
+        setState(STATE.ROUND_START);
+      }
+    }
+    return;
+  }
+
+  if (game.state === STATE.GAME_OVER) {
+    const click = input.consumeClick();
+    if (click && game.stateTimer > 1.0) {
+      game.round = 1;
+      game.score = 0;
+      game.consecutiveMisses = 0;
+      setState(STATE.ROUND_START);
+    }
+    return;
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
+  drawBackground(ctx, CANVAS_W, CANVAS_H);
+
+  for (const duck of game.ducks) duck.draw(ctx);
+  game.dog.draw(ctx);
+
+  for (const e of game.bangEffects) {
+    drawBangEffect(ctx, e.x, e.y, e.timer / 0.6);
+  }
+
+  if (game.state !== STATE.TITLE) {
+    drawHUD(ctx, game, CANVAS_W, CANVAS_H);
+  }
+
+  if (game.state === STATE.TITLE) {
+    drawTitleScreen(ctx, CANVAS_W, CANVAS_H, game.highScore);
+  } else if (game.state === STATE.ROUND_START) {
+    drawRoundStart(ctx, CANVAS_W, CANVAS_H, game.round);
+  } else if (game.state === STATE.GAME_OVER) {
+    drawGameOver(ctx, CANVAS_W, CANVAS_H, game.score, game.highScore);
+  }
+
+  drawMuteButton(ctx, Audio.muted, CANVAS_W);
+  drawCrosshair(ctx, input.mouseX, input.mouseY);
+}
+
+// Mute toggle — check top-right corner on click
+canvas.addEventListener('click', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const x = (e.clientX - rect.left) * scaleX;
+  const y = (e.clientY - rect.top) * scaleY;
+  if (x > CANVAS_W - 55 && y < 45) {
+    Audio.muted = !Audio.muted;
+  }
+});
 
 let lastTime = 0;
 function gameLoop(timestamp) {
@@ -60,20 +230,6 @@ function gameLoop(timestamp) {
   requestAnimationFrame(gameLoop);
 }
 
-function update(dt) {
-  game.ducks.forEach(d => d.update(dt));
-  if (game.dog) game.dog.update(dt);
-}
-
-function draw() {
-  ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
-  drawBackground(ctx, CANVAS_W, CANVAS_H);
-  game.ducks.forEach(d => d.draw(ctx));
-  if (game.dog) game.dog.draw(ctx);
-  drawCrosshair(ctx, input.mouseX, input.mouseY);
-}
-
-// Initialize lastTime on first frame to avoid a large dt spike
 requestAnimationFrame((timestamp) => {
   lastTime = timestamp;
   requestAnimationFrame(gameLoop);
