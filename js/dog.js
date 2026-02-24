@@ -7,26 +7,27 @@ import { PIXEL, drawSprite } from './sprites.js';
 // Colors:
 //   B = dark brown outline  '#3a1808'
 //   F = light fur / face    '#e8a840'
-//   T = medium brown body   '#c87030'
-//   N = nose dark           '#601810'
+//   T = medium brown ears+body '#c87030'
+//   M = cream muzzle        '#f8e0a8'
+//   N = nose                '#1a0808'
 //   W = eye white           '#f8f8f8'
 //   P = pupil               '#080808'
 //   D = duck (held)         '#58a828'
 // ---------------------------------------------------------------------------
-const PALETTE = { B:'#3a1808', F:'#e8a840', T:'#c87030', N:'#601810', W:'#f8f8f8', P:'#080808', D:'#58a828' };
+const PALETTE = { B:'#3a1808', F:'#e8a840', T:'#c87030', M:'#f8e0a8', N:'#1a0808', W:'#f8f8f8', P:'#080808', D:'#58a828' };
 
 // Holding state — happy expression, duck held above head
 const DOG_HOLD = [
   '....DDDDDD..',   // duck held above
   '...DDDDDDDD.',   // duck
-  '..BB....BB..',   // ear tops
-  '.BFFB..BFFB.',   // ears
-  '.BFFBBBBFFB.',   // ears meet head
-  '.BFFFFFFFFB.',   // face
-  '.BFWPFFWPFB.',   // eyes open
-  '.BFFFNNFFFB.',   // nose
-  '.BFFFFFFFFB.',   // mouth neutral
-  '..BBBBBBBB..',   // chin
+  '..TT....TT..',   // ear tops (medium brown — floppy dog ears)
+  '.TFFB..BFFT.',   // ears flop beside head
+  '.TFFBBBBFFT.',   // ear base meets head
+  '.BFFFFFFFFB.',   // forehead
+  '.BFWPFFWPFB.',   // eyes open (white + pupil)
+  '.BFMMNNNMMB.',   // muzzle top + 3-wide nose
+  '..BMMMMMMB..',   // muzzle lower (narrower = looks like snout)
+  '..BBBBBBBB..',   // chin/jaw
   '..BTTTTTTB..',   // body top
   '.BTTTTTTTB..',   // body mid
   '.BTTTTTTTB..',   // body mid
@@ -39,12 +40,12 @@ const DOG_HOLD = [
 const DOG_LAUGH_A = [
   '............',
   '............',
-  '..BB....BB..',   // ear tops
-  '.BFFB..BFFB.',   // ears
-  '.BFFBBBBFFB.',   // ears meet head
-  '.BFFFFFFFFB.',   // face
-  '.BBBBBBBBB..',   // eyes squeezed completely shut
-  '.BFFFNNFFFB.',   // nose
+  '..TT....TT..',   // ear tops
+  '.TFFB..BFFT.',   // ears
+  '.TFFBBBBFFT.',   // ear base
+  '.BFFFFFFFFB.',   // forehead
+  '.BBBBBBBBB..',   // eyes squeezed shut
+  '.BFMMNNNMMB.',   // muzzle + nose
   '.BBBBBBBBBB.',   // very wide open mouth
   '..BWWWWWWB..',   // lots of teeth
   '...BBBBBBB..',   // chin
@@ -55,16 +56,16 @@ const DOG_LAUGH_A = [
   '..BBBB.BBBB.',   // feet
 ];
 
-// Laughing frame B — ^ ^ eyes, medium open mouth
+// Laughing frame B — ^^ eyes, medium open mouth
 const DOG_LAUGH_B = [
   '............',
   '............',
-  '..BB....BB..',   // ear tops
-  '.BFFB..BFFB.',   // ears
-  '.BFFBBBBFFB.',   // ears meet head
-  '.BFFFFFFFFB.',   // face
+  '..TT....TT..',   // ear tops
+  '.TFFB..BFFT.',   // ears
+  '.TFFBBBBFFT.',   // ear base
+  '.BFFFFFFFFB.',   // forehead
   '.BB.BBB.BB..',   // ^^ squinty eyes
-  '.BFFFNNFFFB.',   // nose
+  '.BFMMNNNMMB.',   // muzzle + nose
   '.BBFFFFF.BB.',   // medium open mouth
   '..BWWWWWBB..',   // teeth
   '..BBBBBBB...',   // chin
