@@ -58,7 +58,7 @@ function spawnDucks() {
   game.ducksThisRound = count;
   game.ducksHit = 0;
   game.ducksMissed = 0;
-  game.shotsLeft = 3;
+  game.shotsLeft = 3 * count;
   game.ducks = [];
   for (let i = 0; i < count; i++) {
     game.ducks.push(new Duck(CANVAS_W, CANVAS_H, game.round));

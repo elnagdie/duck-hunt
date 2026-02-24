@@ -8,13 +8,16 @@ export function drawHUD(ctx, game, W, H) {
   // Round
   ctx.fillText(`ROUND  ${game.round}`, W - 180, 36);
 
-  // Shot bullets
+  // Shot bullets — total scales with duck count (3 per duck)
+  const totalShots = game.ducksThisRound * 3;
   const bulletColor = '#ffdd00';
-  for (let i = 0; i < 3; i++) {
+  const bulletSpacing = 22;
+  const bulletsStartX = W / 2 - (totalShots - 1) * bulletSpacing / 2;
+  for (let i = 0; i < totalShots; i++) {
     const filled = i < game.shotsLeft;
     ctx.fillStyle = filled ? bulletColor : '#555';
     ctx.beginPath();
-    ctx.ellipse(W / 2 - 30 + i * 30, H - 30, 8, 14, 0, 0, Math.PI * 2);
+    ctx.ellipse(bulletsStartX + i * bulletSpacing, H - 30, 7, 12, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#888';
     ctx.lineWidth = 1.5;

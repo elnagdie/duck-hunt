@@ -16,7 +16,7 @@ export class Duck {
     this.y = canvasH * 0.6;
 
     // Speed scales with round
-    const speed = 120 + round * 25;
+    const speed = 120 + round * 15;
     const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 0.6;
     this.vx = Math.cos(angle) * speed;
     this.vy = Math.sin(angle) * speed;
