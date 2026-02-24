@@ -3,7 +3,7 @@ import { Duck } from './duck.js';
 import { Dog } from './dog.js';
 import { InputHandler, drawCrosshair } from './input.js';
 import { Audio } from './audio.js';
-import { drawHUD, drawTitleScreen, drawRoundStart, drawGameOver, drawMuteButton, drawBangEffect, drawPaused } from './ui.js';
+import { drawHUD, drawTitleScreen, drawRoundStart, drawGameOver, drawMuteButton, drawPauseButton, drawBangEffect, drawPaused, BUTTONS } from './ui.js';
 
 const CANVAS_W = 800;
 const CANVAS_H = 600;
@@ -58,18 +58,13 @@ function restartGame() {
   setState(STATE.TITLE);
 }
 
-// Keyboard controls: P/Escape = pause, R = restart
+// Keyboard shortcuts still work as convenience
 window.addEventListener('keydown', (e) => {
   if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
-    // Only allow pause during active gameplay
     const pauseable = [STATE.PLAYING, STATE.DOG_LAUGH, STATE.DOG_RETRIEVE, STATE.ROUND_START];
-    if (pauseable.includes(game.state)) {
-      game.paused = !game.paused;
-    }
+    if (pauseable.includes(game.state)) game.paused = !game.paused;
   }
-  if (e.key === 'r' || e.key === 'R') {
-    restartGame();
-  }
+  if (e.key === 'r' || e.key === 'R') restartGame();
 });
 
 game.dog = new Dog(CANVAS_W, CANVAS_H);
@@ -197,13 +192,7 @@ function update(dt) {
   }
 
   if (game.state === STATE.GAME_OVER) {
-    const click = input.consumeClick();
-    if (click && game.stateTimer > 1.0) {
-      game.round = 1;
-      game.score = 0;
-      game.consecutiveMisses = 0;
-      setState(STATE.ROUND_START);
-    }
+    input.consumeClick(); // consume clicks (handled by button click listener)
     return;
   }
 }
@@ -233,19 +222,50 @@ function draw() {
   }
 
   if (game.paused) drawPaused(ctx, CANVAS_W, CANVAS_H);
+  if (game.state !== STATE.TITLE && game.state !== STATE.GAME_OVER) {
+    drawPauseButton(ctx, game.paused, CANVAS_W);
+  }
   drawMuteButton(ctx, Audio.muted, CANVAS_W);
   drawCrosshair(ctx, input.mouseX, input.mouseY);
 }
 
-// Mute toggle — check top-right corner on click
+function hitButton(btn, x, y) {
+  return x >= btn.x && x <= btn.x + btn.w && y >= btn.y && y <= btn.y + btn.h;
+}
+
+// Button click handler
 canvas.addEventListener('click', (e) => {
   const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
-  const scaleY = canvas.height / rect.height;
-  const x = (e.clientX - rect.left) * scaleX;
-  const y = (e.clientY - rect.top) * scaleY;
-  if (x > CANVAS_W - 55 && y < 45) {
+  const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+
+  // Mute button — always active
+  if (hitButton(BUTTONS.mute(CANVAS_W), x, y)) {
     Audio.muted = !Audio.muted;
+    return;
+  }
+
+  // Pause button — visible during gameplay
+  if (!game.paused && game.state !== STATE.TITLE && game.state !== STATE.GAME_OVER) {
+    if (hitButton(BUTTONS.pause(CANVAS_W), x, y)) {
+      const pauseable = [STATE.PLAYING, STATE.DOG_LAUGH, STATE.DOG_RETRIEVE, STATE.ROUND_START];
+      if (pauseable.includes(game.state)) { game.paused = true; return; }
+    }
+  }
+
+  // Pause screen buttons
+  if (game.paused) {
+    if (hitButton(BUTTONS.resume(CANVAS_W, CANVAS_H), x, y))  { game.paused = false; return; }
+    if (hitButton(BUTTONS.restart(CANVAS_W, CANVAS_H), x, y)) { restartGame(); return; }
+    return; // block other clicks while paused
+  }
+
+  // Game over restart button
+  if (game.state === STATE.GAME_OVER) {
+    if (hitButton(BUTTONS.restart(CANVAS_W, CANVAS_H), x, y) && game.stateTimer > 1.0) {
+      restartGame();
+      return;
+    }
   }
 });
 
