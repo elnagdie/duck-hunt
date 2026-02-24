@@ -1,4 +1,4 @@
-import { drawBackground } from './renderer.js';
+import { drawBackground, drawClouds } from './renderer.js';
 import { Duck } from './duck.js';
 import { Dog } from './dog.js';
 import { InputHandler, drawCrosshair } from './input.js';
@@ -185,6 +185,7 @@ function update(dt) {
 function draw() {
   ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
   drawBackground(ctx, CANVAS_W, CANVAS_H);
+  drawClouds(ctx, totalTime);
 
   for (const duck of game.ducks) duck.draw(ctx);
   game.dog.draw(ctx);
@@ -222,9 +223,11 @@ canvas.addEventListener('click', (e) => {
 });
 
 let lastTime = 0;
+let totalTime = 0;
 function gameLoop(timestamp) {
   const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
   lastTime = timestamp;
+  totalTime += dt;
   update(dt);
   draw();
   requestAnimationFrame(gameLoop);

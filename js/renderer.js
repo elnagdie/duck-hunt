@@ -1,3 +1,19 @@
+export function drawClouds(ctx, time) {
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  const clouds = [
+    { x: (time * 20) % 900 - 50, y: 80, r: 30 },
+    { x: (time * 12 + 300) % 900 - 50, y: 120, r: 22 },
+    { x: (time * 15 + 600) % 900 - 50, y: 60, r: 26 },
+  ];
+  for (const c of clouds) {
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+    ctx.arc(c.x + c.r * 0.8, c.y - c.r * 0.3, c.r * 0.7, 0, Math.PI * 2);
+    ctx.arc(c.x - c.r * 0.6, c.y - c.r * 0.2, c.r * 0.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 export function drawBackground(ctx, W, H) {
   // Sky gradient
   const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.65);
