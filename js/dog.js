@@ -16,12 +16,14 @@ export class Dog {
   showLaugh() {
     this.state = 'laughing';
     this.timer = 0;
+    this.y = this.groundY + 60; // reset to hidden position before rising
     this.x = this.W / 2 + (Math.random() - 0.5) * 200;
   }
 
   showRetrieve() {
     this.state = 'holding';
     this.timer = 0;
+    this.y = this.groundY + 60; // reset to hidden position before rising
     this.x = this.W / 2 + (Math.random() - 0.5) * 200;
   }
 
@@ -35,15 +37,16 @@ export class Dog {
     if (this.state === 'hidden') return;
 
     this.timer += dt;
-    // Rise up
     const targetY = this.groundY - 70;
-    if (this.y > targetY) {
-      this.y -= 180 * dt;
-      if (this.y < targetY) this.y = targetY;
-    }
 
-    // After duration, lower back
-    if (this.timer > this.duration) {
+    if (this.timer <= this.duration) {
+      // Rising phase
+      if (this.y > targetY) {
+        this.y -= 180 * dt;
+        if (this.y < targetY) this.y = targetY;
+      }
+    } else {
+      // Lowering phase
       this.y += 180 * dt;
       if (this.y >= this.groundY + 60) {
         this.y = this.groundY + 60;
