@@ -80,6 +80,19 @@ export function drawGameOver(ctx, W, H, score, highScore) {
   ctx.textAlign = 'left';
 }
 
+export function drawPaused(ctx, W, H) {
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#ffdd00';
+  ctx.font = 'bold 48px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('PAUSED', W / 2, H / 2 - 20);
+  ctx.fillStyle = '#fff';
+  ctx.font = '18px monospace';
+  ctx.fillText('P or ESC to resume  •  R to restart', W / 2, H / 2 + 30);
+  ctx.textAlign = 'left';
+}
+
 export function drawMuteButton(ctx, muted, W) {
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
   ctx.fillRect(W - 50, 10, 40, 30);

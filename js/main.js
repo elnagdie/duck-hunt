@@ -3,7 +3,7 @@ import { Duck } from './duck.js';
 import { Dog } from './dog.js';
 import { InputHandler, drawCrosshair } from './input.js';
 import { Audio } from './audio.js';
-import { drawHUD, drawTitleScreen, drawRoundStart, drawGameOver, drawMuteButton, drawBangEffect } from './ui.js';
+import { drawHUD, drawTitleScreen, drawRoundStart, drawGameOver, drawMuteButton, drawBangEffect, drawPaused } from './ui.js';
 
 const CANVAS_W = 800;
 const CANVAS_H = 600;
@@ -32,6 +32,7 @@ const STATE = {
 
 const game = {
   state: STATE.TITLE,
+  paused: false,
   round: 1,
   score: 0,
   highScore: parseInt(localStorage.getItem('duckHuntHighScore') || '0'),
@@ -45,6 +46,31 @@ const game = {
   dog: null,
   bangEffects: [],
 };
+
+function restartGame() {
+  game.paused = false;
+  game.round = 1;
+  game.score = 0;
+  game.consecutiveMisses = 0;
+  game.ducks = [];
+  game.bangEffects = [];
+  game.dog = new Dog(CANVAS_W, CANVAS_H);
+  setState(STATE.TITLE);
+}
+
+// Keyboard controls: P/Escape = pause, R = restart
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+    // Only allow pause during active gameplay
+    const pauseable = [STATE.PLAYING, STATE.DOG_LAUGH, STATE.DOG_RETRIEVE, STATE.ROUND_START];
+    if (pauseable.includes(game.state)) {
+      game.paused = !game.paused;
+    }
+  }
+  if (e.key === 'r' || e.key === 'R') {
+    restartGame();
+  }
+});
 
 game.dog = new Dog(CANVAS_W, CANVAS_H);
 const input = new InputHandler(canvas);
@@ -206,6 +232,7 @@ function draw() {
     drawGameOver(ctx, CANVAS_W, CANVAS_H, game.score, game.highScore);
   }
 
+  if (game.paused) drawPaused(ctx, CANVAS_W, CANVAS_H);
   drawMuteButton(ctx, Audio.muted, CANVAS_W);
   drawCrosshair(ctx, input.mouseX, input.mouseY);
 }
@@ -227,8 +254,10 @@ let totalTime = 0;
 function gameLoop(timestamp) {
   const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
   lastTime = timestamp;
-  totalTime += dt;
-  update(dt);
+  if (!game.paused) {
+    totalTime += dt;
+    update(dt);
+  }
   draw();
   requestAnimationFrame(gameLoop);
 }
