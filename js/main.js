@@ -1,6 +1,7 @@
 import { drawBackground } from './renderer.js';
 import { Duck } from './duck.js';
 import { Dog } from './dog.js';
+import { InputHandler, drawCrosshair } from './input.js';
 
 const CANVAS_W = 800;
 const CANVAS_H = 600;
@@ -48,6 +49,7 @@ export const game = {
 game.ducks.push(new Duck(CANVAS_W, CANVAS_H, 1));
 game.dog = new Dog(CANVAS_W, CANVAS_H);
 game.dog.showLaugh(); // temporary visual test
+const input = new InputHandler(canvas);
 
 let lastTime = 0;
 function gameLoop(timestamp) {
@@ -68,6 +70,7 @@ function draw() {
   drawBackground(ctx, CANVAS_W, CANVAS_H);
   game.ducks.forEach(d => d.draw(ctx));
   if (game.dog) game.dog.draw(ctx);
+  drawCrosshair(ctx, input.mouseX, input.mouseY);
 }
 
 // Initialize lastTime on first frame to avoid a large dt spike
