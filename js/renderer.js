@@ -1,68 +1,115 @@
-export function drawClouds(ctx, time) {
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  const clouds = [
-    { x: (time * 20) % 900 - 50, y: 80, r: 30 },
-    { x: (time * 12 + 300) % 900 - 50, y: 120, r: 22 },
-    { x: (time * 15 + 600) % 900 - 50, y: 60, r: 26 },
-  ];
-  for (const c of clouds) {
-    ctx.beginPath();
-    ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
-    ctx.arc(c.x + c.r * 0.8, c.y - c.r * 0.3, c.r * 0.7, 0, Math.PI * 2);
-    ctx.arc(c.x - c.r * 0.6, c.y - c.r * 0.2, c.r * 0.6, 0, Math.PI * 2);
-    ctx.fill();
-  }
-}
+import { PIXEL, drawSprite } from './sprites.js';
+
+// ---------------------------------------------------------------------------
+// Pixel cloud sprite (16 cols × 7 rows)
+// ---------------------------------------------------------------------------
+const CLOUD_FRAME = [
+  '....CCCC........',
+  '..CCCCCCCC......',
+  '.CCCCCCCCCCCC...',
+  'CCCCCCCCCCCCCC..',
+  '.CCCCCCCCCCCC...',
+  '..CCCCCCCC......',
+  '................',
+];
+const CLOUD_PALETTE = { C: '#dce8ff' };
+
+// ---------------------------------------------------------------------------
+// Pixel tree sprite (10 cols × 14 rows)
+// Tree silhouette in three shades for depth.
+// ---------------------------------------------------------------------------
+const TREE_FRAME = [
+  '....TT....',
+  '...TTTT...',
+  '..TTTTTT..',
+  '.TTTTTTTTT',
+  'TTTTTTTTTT',
+  '..TTTTTT..',
+  '.TTTTTDTTT',
+  'TTTTDDDDTT',
+  'TTTTTTTDDT',
+  '...TTTT...',
+  '...SSSS...',
+  '...SSSS...',
+  '...SSSS...',
+  '...........',
+];
+const TREE_PALETTE = {
+  T: '#3a7a2a',  // main foliage
+  D: '#285a18',  // dark shadow side
+  S: '#5a3010',  // trunk
+};
+
+// ---------------------------------------------------------------------------
+// Pixel bush sprite (14 cols × 5 rows)
+// ---------------------------------------------------------------------------
+const BUSH_FRAME = [
+  '....BBBB......',
+  '..BBBBBBBBBB..',
+  '.BBBBBBBBBBBB.',
+  'BBBBBBBBBBBBBB',
+  '.BBBBBBBBBBBB.',
+];
+const BUSH_PALETTE = { B: '#2a7010' };
+
+// ---------------------------------------------------------------------------
+// Background
+// ---------------------------------------------------------------------------
+const GROUND_Y_RATIO = 0.65;
 
 export function drawBackground(ctx, W, H) {
-  // Sky gradient
-  const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.65);
-  skyGrad.addColorStop(0, '#5c94fc');
-  skyGrad.addColorStop(1, '#9ab8ff');
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, W, H * 0.65);
+  const groundY = Math.round(H * GROUND_Y_RATIO);
 
-  // Distant tree line
-  ctx.fillStyle = '#3a6e2a';
-  for (let x = 0; x < W; x += 60) {
-    const h = 80 + Math.sin(x * 0.1) * 20;
-    drawTree(ctx, x + 30, H * 0.65, h);
+  // Flat sky
+  ctx.fillStyle = '#5c94fc';
+  ctx.fillRect(0, 0, W, groundY);
+
+  // Pixel trees along the horizon (every 80px, staggered heights)
+  const treeHeights = [1.0, 0.85, 1.1, 0.9, 1.05];
+  for (let i = 0, x = -10; x < W + 20; x += 72, i++) {
+    const scale = treeHeights[i % treeHeights.length];
+    drawTree(ctx, x, groundY, scale);
   }
 
-  // Ground
+  // Flat ground
   ctx.fillStyle = '#5aaa2a';
-  ctx.fillRect(0, H * 0.65, W, H * 0.35);
+  ctx.fillRect(0, groundY, W, H - groundY);
 
-  // Darker ground strip
+  // Darker ground edge strip (2 pixel rows thick)
   ctx.fillStyle = '#3a8a1a';
-  ctx.fillRect(0, H * 0.65, W, 12);
+  ctx.fillRect(0, groundY, W, PIXEL * 2);
 
-  // Bushes
-  ctx.fillStyle = '#2e7a10';
-  for (let x = 0; x < W; x += 120) {
-    drawBush(ctx, x + 60, H * 0.65 + 6);
+  // Pixel bushes
+  for (let x = 20; x < W; x += 100) {
+    drawBush(ctx, x, groundY + PIXEL);
   }
 }
 
-function drawTree(ctx, x, baseY, height) {
-  ctx.fillStyle = '#3a6e2a';
-  ctx.beginPath();
-  ctx.moveTo(x, baseY - height);
-  ctx.lineTo(x - 25, baseY);
-  ctx.lineTo(x + 25, baseY);
-  ctx.closePath();
-  ctx.fill();
+function drawTree(ctx, x, baseY, scale) {
+  const treeH = TREE_FRAME.length;
+  const treeW = TREE_FRAME[0].length;
+  // Position so the bottom of the tree sits on the horizon
+  const originY = baseY - treeH * PIXEL * scale;
+  // Draw scaled: for simplicity just use PIXEL size (trees are background detail)
+  drawSprite(ctx, TREE_FRAME, TREE_PALETTE, x, originY);
 }
 
 function drawBush(ctx, x, y) {
-  ctx.fillStyle = '#2e7a10';
-  ctx.beginPath();
-  ctx.ellipse(x, y, 35, 18, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(x - 25, y + 4, 22, 14, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.ellipse(x + 25, y + 4, 22, 14, 0, 0, Math.PI * 2);
-  ctx.fill();
+  const cols = BUSH_FRAME[0].length;
+  drawSprite(ctx, BUSH_FRAME, BUSH_PALETTE, x - (cols * PIXEL) / 2, y);
+}
+
+// ---------------------------------------------------------------------------
+// Animated clouds
+// ---------------------------------------------------------------------------
+export function drawClouds(ctx, time) {
+  const positions = [
+    { x: (time * 18) % 950 - 80, y: 48 },
+    { x: (time * 11 + 320) % 950 - 80, y: 88 },
+    { x: (time * 14 + 640) % 950 - 80, y: 32 },
+  ];
+  const cols = CLOUD_FRAME[0].length;
+  positions.forEach(({ x, y }) => {
+    drawSprite(ctx, CLOUD_FRAME, CLOUD_PALETTE, x - (cols * PIXEL) / 2, y);
+  });
 }

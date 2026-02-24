@@ -1,21 +1,83 @@
-const DUCK_COLORS = {
-  green: { body: '#4a8a2a', wing: '#2a6a0a', beak: '#e8a020', breast: '#c8d870' },
-  blue:  { body: '#2050c0', wing: '#1030a0', beak: '#e8a020', breast: '#80b8f0' },
-};
+import { PIXEL, drawSprite } from './sprites.js';
+
+// ---------------------------------------------------------------------------
+// Duck pixel sprites — 14 cols × 11 rows, facing RIGHT
+// Flip horizontally when vx < 0.
+// Colors:
+//   G = medium green body
+//   D = dark green wing
+//   g = light green breast
+//   Y = amber beak
+//   W = eye white
+//   K = eye pupil
+//   O = orange feet
+// ---------------------------------------------------------------------------
+const PALETTE_GREEN = { G:'#58a828', D:'#1e5c0e', g:'#8acc44', Y:'#f0a010', W:'#f8f8f8', K:'#080808', O:'#d05000' };
+const PALETTE_BLUE  = { G:'#2060c8', D:'#103890', g:'#60a0f0', Y:'#f0a010', W:'#f8f8f8', K:'#080808', O:'#d05000' };
+
+// Frame 0 — wings mid
+const F0 = [
+  '..............',
+  '......GGG.....',
+  '.....GgWKG....',
+  '....GgggggYYY.',
+  '...GGGDDDGGGG.',
+  '..GGGGDDDGGGG.',
+  '..GGGGGDDGGGG.',
+  '....GGGGGGG...',
+  '.....GGGGG....',
+  '.....GG.GG....',
+  '.....OO.OO....',
+];
+
+// Frame 1 — wings up
+const F1 = [
+  '...DDDDDDDDD..',
+  '..DDDDDDDDDDD.',
+  '.....GGG......',
+  '....GgWKG.....',
+  '...GgggggYYY..',
+  '...GGGGGGGGG..',
+  '....GGGGGGG...',
+  '....GGGGGGG...',
+  '.....GGGGG....',
+  '.....GG.GG....',
+  '.....OO.OO....',
+];
+
+// Frame 2 — wings down
+const F2 = [
+  '..............',
+  '......GGG.....',
+  '.....GgWKG....',
+  '....GgggggYYY.',
+  '....GGGGGGGGG.',
+  '....GGGGGGGGG.',
+  '..DDDDDGGGGGG.',
+  '..DDDDDDDGGG..',
+  '....GGGGG.....',
+  '.....GG.GG....',
+  '.....OO.OO....',
+];
+
+const FRAMES = [F0, F1, F2];
+
+// Sprite dimensions in canvas pixels
+const SPRITE_COLS = 14;
+const SPRITE_ROWS = 11;
+const HALF_W = (SPRITE_COLS * PIXEL) / 2;
+const HALF_H = (SPRITE_ROWS * PIXEL) / 2;
 
 export class Duck {
   constructor(canvasW, canvasH, round) {
     this.W = canvasW;
     this.H = canvasH;
-    this.size = 36;
     this.color = Math.random() > 0.5 ? 'green' : 'blue';
     this.hitRadius = 24;
 
-    // Spawn from bottom
     this.x = Math.random() * (canvasW - 100) + 50;
     this.y = canvasH * 0.6;
 
-    // Speed scales with round
     const speed = 120 + round * 15;
     const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 0.6;
     this.vx = Math.cos(angle) * speed;
@@ -25,11 +87,9 @@ export class Duck {
     this.frameTimer = 0;
     this.frameDuration = 0.1;
 
-    // State: 'flying' | 'hit' | 'falling'
-    this.state = 'flying';
+    this.state = 'flying'; // 'flying' | 'hit' | 'falling'
     this.hitTimer = 0;
     this.fallVy = 0;
-
     this.escaped = false;
   }
 
@@ -43,14 +103,9 @@ export class Duck {
     if (this.state === 'flying') {
       this.x += this.vx * dt;
       this.y += this.vy * dt;
-
-      // Bounce off walls
       if (this.x < 30 || this.x > this.W - 30) this.vx *= -1;
-      // Bounce off top
       if (this.y < 40) this.vy *= -1;
-      // Escaped off bottom
       if (this.y > this.H * 0.62) this.escaped = true;
-
     } else if (this.state === 'hit') {
       this.hitTimer += dt;
       if (this.hitTimer > 0.4) {
@@ -81,59 +136,19 @@ export class Duck {
   }
 
   draw(ctx) {
-    const c = DUCK_COLORS[this.color];
-    ctx.save();
-    ctx.translate(this.x, this.y);
+    const palette = this.color === 'green' ? PALETTE_GREEN : PALETTE_BLUE;
+    const frame = FRAMES[this.frame];
 
-    if (this.state === 'falling') ctx.rotate(Math.PI);
-    else if (this.vx < 0) ctx.scale(-1, 1);
-
-    // Wing animation offsets
-    const wingY = [0, -6, 4][this.frame];
-
-    // Body
-    ctx.fillStyle = c.body;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 18, 12, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Wing
-    ctx.fillStyle = c.wing;
-    ctx.beginPath();
-    ctx.ellipse(-2, wingY - 4, 12, 7, -0.3, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Breast
-    ctx.fillStyle = c.breast;
-    ctx.beginPath();
-    ctx.ellipse(8, 4, 8, 6, 0.3, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Head
-    ctx.fillStyle = c.body;
-    ctx.beginPath();
-    ctx.arc(16, -8, 9, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Beak
-    ctx.fillStyle = c.beak;
-    ctx.beginPath();
-    ctx.moveTo(22, -8);
-    ctx.lineTo(32, -6);
-    ctx.lineTo(22, -4);
-    ctx.closePath();
-    ctx.fill();
-
-    // Eye
-    ctx.fillStyle = '#fff';
-    ctx.beginPath();
-    ctx.arc(19, -10, 3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    ctx.arc(20, -10, 1.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
+    if (this.state === 'falling') {
+      // Flip upside-down by drawing rotated 180° around center
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(Math.PI);
+      drawSprite(ctx, frame, palette, -HALF_W, -HALF_H);
+      ctx.restore();
+    } else {
+      const flipX = this.vx < 0;
+      drawSprite(ctx, frame, palette, this.x - HALF_W, this.y - HALF_H, flipX);
+    }
   }
 }
