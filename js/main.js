@@ -176,7 +176,7 @@ function update(dt) {
 
   if (game.state === STATE.DOG_LAUGH) {
     // Replay laugh audio every 1.4 seconds
-    if (Math.floor(game.stateTimer / 1.4) > Math.floor((game.stateTimer - dt) / 1.4)) {
+    if (Math.floor(game.stateTimer / 0.8) > Math.floor((game.stateTimer - dt) / 0.8)) {
       Audio.dogLaugh();
     }
   }
