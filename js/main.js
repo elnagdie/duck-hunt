@@ -174,6 +174,13 @@ function update(dt) {
     return;
   }
 
+  if (game.state === STATE.DOG_LAUGH) {
+    // Replay laugh audio every 1.4 seconds
+    if (Math.floor(game.stateTimer / 1.4) > Math.floor((game.stateTimer - dt) / 1.4)) {
+      Audio.dogLaugh();
+    }
+  }
+
   if (game.state === STATE.DOG_LAUGH || game.state === STATE.DOG_RETRIEVE) {
     if (game.dog.state === 'hidden' && game.stateTimer > 0.5) {
       if (game.consecutiveMisses >= 3) {

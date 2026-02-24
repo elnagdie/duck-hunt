@@ -69,8 +69,9 @@ export const Audio = {
 
   dogLaugh() {
     if (this.muted) return;
-    const notes = [500, 650, 500, 650, 500, 650];
-    notes.forEach((freq, i) => playTone(freq, 0.12, 'square', 0.25, i * 0.15));
+    // HA HA HA — three rising bursts, each louder and more obnoxious
+    const ha = [600, 750, 600, 750, 500, 700, 900, 700, 900, 600, 800, 1000, 800, 1000];
+    ha.forEach((freq, i) => playTone(freq, 0.09, 'square', 0.4, i * 0.1));
   },
 
   dogRetrieve() {

@@ -35,17 +35,37 @@ const DOG_HOLD = [
   '..BBBB.BBBB.',   // feet
 ];
 
-// Laughing state — squinty eyes, big grin
-const DOG_LAUGH = [
-  '............',   // nothing above (no duck)
+// Laughing frame A — eyes squeezed shut, mouth wide open
+const DOG_LAUGH_A = [
+  '............',
   '............',
   '..BB....BB..',   // ear tops
   '.BFFB..BFFB.',   // ears
-  '.BFFBBBBFFB.',
+  '.BFFBBBBFFB.',   // ears meet head
   '.BFFFFFFFFB.',   // face
-  '.BB.BB.BB.B.',   // laughing eyes (^ ^)
+  '.BBBBBBBBB..',   // eyes squeezed completely shut
   '.BFFFNNFFFB.',   // nose
-  '.BBFFFFFBBB.',   // big grin top
+  '.BBBBBBBBBB.',   // very wide open mouth
+  '..BWWWWWWB..',   // lots of teeth
+  '...BBBBBBB..',   // chin
+  '..BTTTTTTB..',   // body top
+  '.BTTTTTTTB..',   // body mid
+  '..BBBBBBBB..',   // body bottom
+  '...BB..BB...',   // legs
+  '..BBBB.BBBB.',   // feet
+];
+
+// Laughing frame B — ^ ^ eyes, medium open mouth
+const DOG_LAUGH_B = [
+  '............',
+  '............',
+  '..BB....BB..',   // ear tops
+  '.BFFB..BFFB.',   // ears
+  '.BFFBBBBFFB.',   // ears meet head
+  '.BFFFFFFFFB.',   // face
+  '.BB.BBB.BB..',   // ^^ squinty eyes
+  '.BFFFNNFFFB.',   // nose
+  '.BBFFFFF.BB.',   // medium open mouth
   '..BWWWWWBB..',   // teeth
   '..BBBBBBB...',   // chin
   '..BTTTTTTB..',   // body top
@@ -69,7 +89,7 @@ export class Dog {
     this.y = this.groundY + FULL_H; // starts hidden below grass
     this.state = 'hidden';
     this.timer = 0;
-    this.duration = 2.0;
+    this.duration = 3.5;
     this.frame = 0;
     this.frameTimer = 0;
   }
@@ -90,7 +110,8 @@ export class Dog {
 
   update(dt) {
     this.frameTimer += dt;
-    if (this.frameTimer > 0.15) {
+    const frameDur = this.state === 'laughing' ? 0.08 : 0.2;
+    if (this.frameTimer > frameDur) {
       this.frameTimer = 0;
       this.frame = (this.frame + 1) % 2;
     }
@@ -122,8 +143,14 @@ export class Dog {
 
   draw(ctx) {
     if (!this.isVisible()) return;
-    const frame = this.state === 'laughing' ? DOG_LAUGH : DOG_HOLD;
-    // Anchor sprite bottom at this.y (feet on ground)
-    drawSprite(ctx, frame, PALETTE, this.x - HALF_W, this.y - FULL_H);
+    let frame;
+    if (this.state === 'laughing') {
+      frame = this.frame === 0 ? DOG_LAUGH_A : DOG_LAUGH_B;
+    } else {
+      frame = DOG_HOLD;
+    }
+    // Bounce up and down while laughing
+    const bounceY = this.state === 'laughing' ? Math.sin(this.timer * 18) * 5 : 0;
+    drawSprite(ctx, frame, PALETTE, this.x - HALF_W, this.y - FULL_H + bounceY);
   }
 }
